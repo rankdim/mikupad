@@ -7423,7 +7423,7 @@ export function App({ sessionStorage, templateStorage, useSessionState, useDBTem
 			<${CollapsibleGroup} label="Sessions">
 				<${Sessions} sessionStorage=${sessionStorage} disabled=${!!cancel}/>
 			</${CollapsibleGroup}>
-			<${CollapsibleGroup} label="Parameters" expanded>
+			<${CollapsibleGroup} label="Model" expanded>
 				<${InputBox} label="Server"
 					className="${isMixedContent() ? 'mixed-content' : ''}"
 					tooltip="${isMixedContent() ? 'This URL might be blocked due to mixed content. If the prediction fails, download mikupad.html and run it locally.' : ''}"
@@ -7463,14 +7463,64 @@ export function App({ sessionStorage, templateStorage, useSessionState, useDBTem
 						readOnly=${!!cancel}
 						value=${endpointModel}
 						onValueChange=${setEndpointModel}/>`}
+				${endpointAPI == API_OPENAI_COMPAT && html`
+					<${Checkbox} label="Strict API"
+						title="If enabled, non-standard fields won't be included in API requests."
+						disabled=${!!cancel} value=${openaiPresets} onValueChange=${setOpenaiPresets}/>
+					<${Checkbox} label="Chat Completions API"
+						title="If enabled, the chat API endpoint will be used, and the prompt will be split into chat messages based on the delimiters defined in the selected instruct template."
+						disabled=${!!cancel} value=${useChatAPI} onValueChange=${setUseChatAPI}/>`}
+			</${CollapsibleGroup}>
+			<${CollapsibleGroup} label="Context" expanded>
+				<${InputBox} tooltip="Currently not accurate to the token count, it will be used as an estimate." label="Max Context Length" type="text" inputmode="numeric"
+					readOnly=${!!cancel} value=${contextLength} onValueChange=${setContextLength}/>
+				<label className="TextArea">
+					<div>Memory ${memoryTokens.tokens > 0 ? html`<small>(${memoryTokens.tokens} Tokens)</small>`:""}</div>
+					<textarea
+					readOnly=${!!cancel}
+					placeholder="Anything written here will be injected at the head of the prompt. Tokens here DO count towards the Context Limit."
+					defaultValue=${memoryTokens.text}
+					value=${memoryTokens.text}
+					onInput=${(e) => handleMemoryTokensChange("text", e.target.value) }
+					id="memory-area"/>
+					<button
+					className="textAreaSettings"
+					disabled=${!!cancel}
+					onClick=${() => toggleModal("memory")}>
+						<${SVG_Settings}/>
+					</button>
+				</label>
+				<label className="TextArea">
+					<div>Author's Note ${authorNoteTokens.tokens > 0 ? html`<small>(${authorNoteTokens.tokens} Tokens)</small>`:""}</div>
+					<textarea
+					readOnly=${!!cancel}
+					placeholder="Anything written here will be injected ${authorNoteDepth} newlines from bottom into context."
+					defaultValue=${authorNoteTokens.text}
+					value=${authorNoteTokens.text}
+					onInput=${(e) => handleauthorNoteTokensChange("text", e.target.value) }
+					id="an-area"/>
+					<button
+					className="textAreaSettings"
+					disabled=${!!cancel}
+					onClick=${() => toggleModal("an")}>
+						<${SVG_Settings}/>
+					</button>
+				</label>
+				<button
+					id="viewWorldInfo"
+					disabled=${!!cancel}
+					onClick=${() => toggleModal("wi")}>
+					Show World Info
+				</button>
+				<button
+					id="viewContext"
+					disabled=${!!cancel}
+					onClick=${() => toggleModal("context")}>
+					Show Context
+				</button>
+			</${CollapsibleGroup}>
+			<${CollapsibleGroup} label="Generation" expanded>
 				${endpointAPI != API_AI_HORDE && html`
-					${endpointAPI == API_OPENAI_COMPAT && html`
-						<${Checkbox} label="Strict API"
-							title="If enabled, non-standard fields won't be included in API requests."
-							disabled=${!!cancel} value=${openaiPresets} onValueChange=${setOpenaiPresets}/>
-						<${Checkbox} label="Chat Completions API"
-							title="If enabled, the chat API endpoint will be used, and the prompt will be split into chat messages based on the delimiters defined in the selected instruct template."
-							disabled=${!!cancel} value=${useChatAPI} onValueChange=${setUseChatAPI}/>`}
 					<${Checkbox} label="Token Streaming"
 						disabled=${!!cancel} value=${useTokenStreaming} onValueChange=${setUseTokenStreaming}/>
 					<${Checkbox} label="Prediction Preview"
@@ -7517,10 +7567,6 @@ export function App({ sessionStorage, templateStorage, useSessionState, useDBTem
 						}
 					</button>
 				</div>
-				<${InputBox} label="Seed (-1 = random)" type="text" inputmode="numeric"
-					readOnly=${!!cancel} value=${seed} onValueChange=${setSeed}/>
-				<${InputBox} tooltip="Currently not accurate to the token count, it will be used as an estimate." label="Max Context Length" type="text" inputmode="numeric"
-					readOnly=${!!cancel} value=${contextLength} onValueChange=${setContextLength}/>
 				<${InputBox} label="Max Predict Tokens${endpointAPI != API_LLAMA_CPP ? (endpointAPI == API_AI_HORDE ? ' (-1 = 512)' : ' (-1 = 1024)') : ' (-1 = infinite)'}" type="text" inputmode="numeric"
 					readOnly=${!!cancel} value=${maxPredictTokens} onValueChange=${setMaxPredictTokens}/>
 				<${InputBox} label="Stopping Strings (JSON array)" type="text" pattern="^\\[.*?\\]$"
@@ -7529,6 +7575,22 @@ export function App({ sessionStorage, templateStorage, useSessionState, useDBTem
 					readOnly=${!!cancel}
 					value=${stoppingStrings}
 					onValueChange=${setStoppingStrings}/>
+				<${InputBox} label="Seed (-1 = random)" type="text" inputmode="numeric"
+					readOnly=${!!cancel} value=${seed} onValueChange=${setSeed}/>
+				${(!openaiPresets || endpointAPI != API_OPENAI_COMPAT) && html`
+					<button
+						disabled=${!!cancel}
+						onClick=${() => toggleModal("grammar")}>
+						Grammar
+						</button>`}
+				<button
+					disabled=${!!cancel}
+					onClick=${() => toggleModal("bias")}>
+					Logit Bias
+					</button>
+				${(!openaiPresets || endpointAPI != API_OPENAI_COMPAT) && html`
+					<${Checkbox} label="Ignore <eos>"
+						disabled=${!!cancel} value=${ignoreEos} onValueChange=${setIgnoreEos}/>`}
 			</${CollapsibleGroup}>
 			<${CollapsibleGroup} label="Sampling" expanded menu=${html`
 					<${Checkbox} label="Temperature"
